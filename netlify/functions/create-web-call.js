@@ -3,7 +3,7 @@
 // BEFORE THIS WORKS: replace AGENT_ID below with the new Retell agent created
 // for Clinica Dental La Paz, and set RETELL_API_KEY in this site's Netlify
 // environment variables (same key used by the All Care / Nash demo sites).
-const AGENT_ID = "REPLACE_WITH_LA_PAZ_AGENT_ID";
+const AGENT_ID = "agent_bd72fc1ec106bc904a09806276";
 
 exports.handler = async function (event) {
   if (event.httpMethod !== "POST") {
