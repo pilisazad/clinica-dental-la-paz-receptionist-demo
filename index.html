@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habla con la recepcionista IA de Clinica Dental La Paz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #0e2a23; color: #f5f1e8; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { max-width: 520px; width: 100%; background: #12362c; border: 1px solid #2a5a4a; border-radius: 16px; padding: 36px 30px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  h1 { font-size: 26px; line-height: 1.25; margin-bottom: 10px; }
+  .sub { font-family: Arial, sans-serif; font-size: 15px; color: #cfd8d2; line-height: 1.55; margin-bottom: 26px; }
+  #callBtn { font-family: Arial, sans-serif; font-size: 18px; font-weight: bold; background: #c9a24b; color: #12241e; border: none; border-radius: 999px; padding: 16px 34px; cursor: pointer; width: 100%; }
+  #callBtn:disabled { opacity: .55; cursor: wait; }
+  #callBtn.live { background: #b3402e; color: #fff; }
+  #status { font-family: Arial, sans-serif; font-size: 14px; color: #a9beb4; margin-top: 18px; min-height: 20px; line-height: 1.5; }
+  .tips { font-family: Arial, sans-serif; font-size: 13px; color: #8fa89c; margin-top: 22px; line-height: 1.6; text-align: left; }
+  .tips b { color: #cfd8d2; }
+  .langbtn { font-family: Arial, sans-serif; background: transparent; border: 1px solid #7fa89c; color: #eaf2ee; border-radius: 999px; padding: 4px 14px; cursor: pointer; font-size: 13px; margin-bottom: 18px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <button class="langbtn" id="langToggle" type="button">English</button>
+    <h1 data-es>Habla con la recepcionista IA de Clinica Dental La Paz</h1>
+    <h1 data-en hidden>Talk to Clinica Dental La Paz's AI Receptionist</h1>
+    <p class="sub" data-es>Esto es una demostración en vivo. Toca el botón, permite el acceso al micrófono y habla — pregunta por los horarios, los servicios, o intenta pedir una cita. Atiende en español e inglés.</p>
+    <p class="sub" data-en hidden>This is a live demo. Tap the button, allow microphone access, and talk — ask about hours, services, or try booking an appointment. She answers in Spanish and English.</p>
+    <button id="callBtn">Empezar a hablar</button>
+    <div id="status" data-es>Lista cuando tú lo estés.</div>
+    <div id="statusEn" data-en hidden>Ready when you are.</div>
+    <div class="tips" data-es>
+      <b>Prueba preguntar:</b><br>
+      • «¿Cuál es el horario de atención?»<br>
+      • «Quiero pedir una cita para una limpieza.»<br>
+      • «Tengo dolor de muela, ¿qué puedo hacer?»<br>
+      • «¿Atienden niños?»
+    </div>
+    <div class="tips" data-en hidden>
+      <b>Try asking:</b><br>
+      • "What are your opening hours?"<br>
+      • "I'd like to book a cleaning next week."<br>
+      • "I have a toothache — what should I do?"<br>
+      • "Do you see children?"
+    </div>
+  </div>
+
+<script type="module">
+  import { RetellWebClient } from "https://cdn.jsdelivr.net/npm/retell-client-js-sdk@3.0.0/+esm";
+  const btn = document.getElementById('callBtn');
+  const statusEl = document.getElementById('status');
+  const statusEn = document.getElementById('statusEn');
+  const client = new RetellWebClient();
+  let live = false;
+  let lang = 'es';
+
+  const T = {
+    es: { start: 'Empezar a hablar', end: 'Terminar llamada', connecting: 'Conectando…', connected: 'Conectada — empieza a hablar, la recepcionista te escucha.', ended: 'Llamada terminada. ¡Gracias por probar la demostración!', error: 'Algo salió mal. Inténtalo de nuevo.', fail: 'No se pudo conectar. Revisa tu micrófono e inténtalo de nuevo.' },
+    en: { start: 'Start Talking', end: 'End Call', connecting: 'Connecting…', connected: 'Connected — start speaking, the receptionist is listening.', ended: 'Call ended. Thanks for trying the demo!', error: 'Something went wrong. Please try again.', fail: 'Could not connect. Please check your microphone and try again.' }
+  };
+  function status(msg) {
+    const el = (lang === 'es') ? statusEl : statusEn;
+    const other = (lang === 'es') ? statusEn : statusEl;
+    el.textContent = msg; other.textContent = msg;
+  }
+
+  document.getElementById('langToggle').addEventListener('click', function () {
+    lang = (lang === 'es') ? 'en' : 'es';
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-es]').forEach(el => { el.hidden = (lang !== 'es'); });
+    document.querySelectorAll('[data-en]').forEach(el => { el.hidden = (lang !== 'en'); });
+    btn.textContent = live ? T[lang].end : T[lang].start;
+    this.textContent = (lang === 'es') ? 'English' : 'Español';
+  });
+
+  client.on('call_started', () => { status(T[lang].connected); });
+  client.on('call_ended', () => { setIdle(T[lang].ended); });
+  client.on('error', (e) => { setIdle(T[lang].error); console.error(e); });
+
+  function setIdle(msg) {
+    live = false;
+    btn.disabled = false;
+    btn.classList.remove('live');
+    btn.textContent = T[lang].start;
+    if (msg) status(msg);
+  }
+
+  btn.addEventListener('click', async () => {
+    if (live) { client.stopCall(); setIdle(T[lang].ended); return; }
+    btn.disabled = true;
+    status(T[lang].connecting);
+    try {
+      const r = await fetch('/.netlify/functions/create-web-call', { method: 'POST' });
+      const data = await r.json();
+      if (!r.ok || !data.access_token) throw new Error('no token');
+      await client.startCall({ accessToken: data.access_token, callId: data.call_id, transport: data.transport, iceServers: data.ice_servers });
+      live = true;
+      btn.disabled = false;
+      btn.classList.add('live');
+      btn.textContent = T[lang].end;
+    } catch (e) {
+      console.error(e);
+      setIdle(T[lang].fail);
+    }
+  });
+</script>
+</body>
+</html>
